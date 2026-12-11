@@ -10,7 +10,7 @@ type GetTypeMapping<
 	Mapping extends Record<keyof Mapping, SchemaMapping<any, any, any>>
 > = T["type"] extends keyof Mapping ? Mapping[T["type"]] : never
 
-type Fallback<T, F> = T extends never ? F : T
+type Fallback<T, F> = [T] extends [never] ? F : T
 
 export type SchemaByName<Name extends keyof SchemaTypeMap> = SchemaTypeMap[Name]["schema"]
 
