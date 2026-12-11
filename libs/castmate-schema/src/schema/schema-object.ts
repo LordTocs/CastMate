@@ -1,5 +1,5 @@
-import { SchemaObj } from "../schema"
-import { S, SchemaBaseOptions, SchemaBase, isSchemaType, Schema, defineSchemaType } from "./schema-base"
+import { ExpressionNode } from "../expression/expression"
+import { S, SchemaBaseOptions, SchemaBase, isSchemaType, Schema, defineSchemaType, SchemaMeta } from "./schema-base"
 import { SchemaData } from "./schema-data"
 import { SchemaType, ExpressedSchemaType } from "./schema-typing"
 
@@ -35,7 +35,7 @@ type ExpressedSchemaPropertiesObject<
 	Properties extends TSchemaProperties,
 	PropsModified extends Record<string, unknown> = ExpressedSchemaPropertiesModified<Properties>,
 	Result extends Record<string, unknown> = { [Key in keyof PropsModified]: PropsModified[Key] }
-> = Result
+> = Result | ExpressionNode
 
 export type ExpressedSchemaObjectType<TObject extends SchemaObject> = ExpressedSchemaPropertiesObject<
 	TObject["properties"]
@@ -55,19 +55,16 @@ type SchemaPropertiesObject<
 
 export type SchemaObjectType<TObject extends SchemaObject> = SchemaPropertiesObject<TObject["properties"]>
 
-export function isObjectSchema(schema: unknown): schema is SchemaObject {
-	if (!isSchemaType(schema, "Object")) return false
-	if (!("properties" in schema)) return false
-	if (typeof schema.properties != "object") return false
-	return true
-}
-
 declare module "./schema-base" {
 	namespace S {
-		function Object<Properties extends Record<string, Schema>>(
-			properties: Properties,
+		function Object<Properties extends TSchemaProperties>(
+			properties?: Properties,
 			options?: SchemaObjectOptions<Properties>
 		): SchemaObject<Properties>
+	}
+
+	namespace SchemaMeta {
+		function isObjectSchema(schema: unknown): schema is SchemaObject
 	}
 
 	interface SchemaTypeMap {
@@ -101,15 +98,30 @@ defineSchemaType<SchemaObject>({
 
 		return result as SchemaType<typeof schema>
 	},
+	*enumerateProperties(schema) {
+		for (const key of Object.keys(schema.properties)) {
+			yield [key, schema.properties[key]]
+		}
+	},
+	getProperty(schema, prop) {
+		return schema.properties[prop]
+	},
 })
 
-S.Object = <Properties extends Record<string, Schema>>(
-	properties: Properties,
+S.Object = <Properties extends TSchemaProperties>(
+	properties?: Properties,
 	options?: SchemaObjectOptions<Properties>
 ) => {
 	return {
 		type: "Object",
-		properties,
+		properties: properties ?? {},
 		...options,
 	}
+}
+
+SchemaMeta.isObjectSchema = (schema: unknown): schema is SchemaObject => {
+	if (!isSchemaType(schema, "Object")) return false
+	if (!("properties" in schema)) return false
+	if (typeof schema.properties != "object") return false
+	return true
 }

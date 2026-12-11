@@ -22,7 +22,7 @@
 </template>
 
 <script setup lang="ts">
-import { SchemaData, isObjectSchema } from "castmate-schema"
+import { SchemaData, SchemaMeta } from "castmate-schema"
 import { useTrigger, DataInput, injectDataContextSchema } from "../../main"
 import { useModel, watch } from "vue"
 
@@ -42,7 +42,7 @@ const contextSchema = injectDataContextSchema()
 watch(contextSchema, async (newSchema, oldSchema) => {
 	if (!model.value.testContext) {
 		model.value.testContext = await SchemaData.constructDefault(newSchema)
-	} else if (isObjectSchema(newSchema)) {
+	} else if (SchemaMeta.isObjectSchema(newSchema)) {
 		//await addDefaults(newSchema, model.value.testContext)
 	}
 })
