@@ -15,7 +15,6 @@ export namespace SchemaData {
 			throw new Error("Missing Construct Default")
 		}
 
-		//@ts-expect-error
 		return await construct(schema)
 	}
 }
