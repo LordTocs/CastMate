@@ -1,4 +1,3 @@
-//import { IPCSchema, Schema, SchemaBase, SchemaObj, getTypeByName, registerType } from "../schema"
 import { escapeRegExp } from "../util/substring-helper"
 
 import {
