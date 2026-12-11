@@ -1,29 +1,61 @@
-import { SchemaTypeMap } from "../../schema/schema-base"
-import { ExpressionNode } from "../expression"
+import { CastMateBuiltInPlugin } from "../../plugins/builtin-plugin"
+import { getPluginSpecification } from "../../plugins/plugins"
+import { SchemaTypeMap, S } from "../../schema/schema-base"
+import { ExpressedSchemaType, SchemaMeta, SchemaNumber } from "../../schema/schema-index"
+import { defineExpressionNode, ExpressionNode, getExpressionNodeOutputSchema, isExpressionNode } from "../expression"
 
-export interface StateExpression extends ExpressionNode {
-	plugin: "castmate"
-	node: "state"
-	statePlugin: string
-	stateName: string
-}
+export const StateExpressionNode = defineExpressionNode(CastMateBuiltInPlugin, {
+	type: "state",
+	config: {
+		plugin: S.String(),
+		state: S.String(),
+	},
+	operands: [],
+	output: (node) => {
+		const plugin = getPluginSpecification(node.config?.plugin)
+		if (!plugin) throw new Error("Plugin doesn't exist!")
+		const state = plugin.state.properties[node.config.state]
+		if (!state) throw new Error("State doesn't exist")
 
-export interface ResourceStateExpression extends ExpressionNode {
-	plugin: "castmate"
-	node: "resourceState"
-	resourceType: string
-	resourceId: string
-}
+		return state
+	},
+})
 
-export interface ConstantExpression extends ExpressionNode {
-	plugin: "castmate"
-	node: "constant"
-	type: keyof SchemaTypeMap
-	value: any
-}
+export const PropertyExpressionNode = defineExpressionNode(CastMateBuiltInPlugin, {
+	type: "property",
+	config: {
+		property: S.String(),
+	},
+	operands: [S.Object()],
+	output: (node) => {
+		if (!node.operands) return S.Any()
 
-export interface FlowStateExpression extends ExpressionNode {
-	plugin: "castmate"
-	node: "flowState"
-	stateName: string
-}
+		const obj = node.operands[0]
+
+		const objSchema = getExpressionNodeOutputSchema(obj)
+
+		if (!objSchema) return S.Any()
+
+		return SchemaMeta.getSchemaProperty(objSchema, node.config.property) ?? S.Any()
+	},
+})
+
+// export interface ResourceStateExpression extends ExpressionNode {
+// 	plugin: "castmate"
+// 	node: "resourceState"
+// 	resourceType: string
+// 	resourceId: string
+// }
+
+// export interface ConstantExpression extends ExpressionNode {
+// 	plugin: "castmate"
+// 	node: "constant"
+// 	type: keyof SchemaTypeMap
+// 	value: any
+// }
+
+// export interface FlowStateExpression extends ExpressionNode {
+// 	plugin: "castmate"
+// 	node: "flowState"
+// 	stateName: string
+// }

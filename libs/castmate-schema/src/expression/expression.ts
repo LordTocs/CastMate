@@ -1,16 +1,17 @@
-import { PluginBaseSpecification, testPlugin } from "../plugins/plugins"
+import { getPluginSpecification, PluginBaseSpecification, testPlugin } from "../plugins/plugins"
 import { Schema, S, SchemaMeta } from "../schema/schema-base"
 import { SchemaObject, TSchemaProperties } from "../schema/schema-object"
 import { ExpressedSchemaType, SchemaType, ExpressedSchemaArgTypes } from "../schema/schema-typing"
+import _isFunction from "lodash/isFunction"
 
 export interface ExpressionNodeSpecification<
-	TOutput extends Schema,
-	TOperands extends Schema[],
-	TConfig extends TSchemaProperties
+	TOutput extends Schema = Schema,
+	TOperands extends Schema[] = Schema[],
+	TConfig extends TSchemaProperties = TSchemaProperties
 > {
-	id: string
+	type: string
 	plugin: string
-	output: TOutput
+	output: TOutput | ((node: ExpressionNode<TConfig>) => TOutput)
 	operands: TOperands
 	config: SchemaObject<TConfig>
 }
@@ -20,8 +21,8 @@ export interface ExpressionNodeDesc<
 	TOperands extends Schema[],
 	TConfig extends TSchemaProperties
 > {
-	id: string
-	output: TOutput
+	type: string
+	output: TOutput | ((node: ExpressionNode<TConfig>) => TOutput)
 	operands: [...TOperands]
 	config: TConfig
 }
@@ -30,17 +31,18 @@ export function defineExpressionNode<
 	TOutput extends Schema,
 	TOperands extends Schema[],
 	TConfig extends TSchemaProperties
->(
-	plugin: PluginBaseSpecification,
-	desc: ExpressionNodeDesc<TOutput, TOperands, TConfig>
-): ExpressionNodeSpecification<TOutput, TOperands, TConfig> {
-	return {
-		id: desc.id,
+>(plugin: PluginBaseSpecification, desc: ExpressionNodeDesc<TOutput, TOperands, TConfig>) {
+	const spec: ExpressionNodeSpecification<TOutput, TOperands, TConfig> = {
+		type: desc.type,
 		plugin: plugin.id,
 		output: desc.output,
 		operands: desc.operands,
 		config: S.Object(desc.config),
 	}
+
+	plugin.expressionNodes.set(spec.type, spec)
+
+	return spec
 }
 
 export namespace E {
@@ -53,7 +55,7 @@ export namespace E {
 }
 
 export const testExpr = defineExpressionNode(testPlugin, {
-	id: "test",
+	type: "test",
 	output: S.String(),
 	config: {},
 	operands: [S.Timer(), E.VariardicArgs(S.String())],
@@ -61,21 +63,36 @@ export const testExpr = defineExpressionNode(testPlugin, {
 
 //--- Actual Expression Data
 
-export interface ExpressionNode<TOperands extends Schema[] = Schema[], TConfig extends TSchemaProperties = {}> {
-	plugin: string
+export interface ExpressionNode<TConfig extends TSchemaProperties = {}> {
 	id: string
-	config?: SchemaType<SchemaObject<TConfig>>
-	operands?: ExpressedSchemaArgTypes<TOperands>
+	plugin: string
+	type: string
+	config: SchemaType<SchemaObject<TConfig>>
+	operands: ExpressionNode[]
 }
 
 export function isExpressionNode(value: unknown): value is ExpressionNode {
 	if (!value) return false
 	if (typeof value != "object") return false
 	if (!("plugin" in value)) return false
+	if (!("type" in value)) return false
 	if (!("id" in value)) return false
 	return true
 }
 
 export interface ExpressionContext {
 	[key: string]: any
+}
+
+export function getExpressionNodeOutputSchema(node: ExpressionNode) {
+	const plugin = getPluginSpecification(node.plugin)
+	const nodeMeta = plugin?.expressionNodes.get(node.type)
+
+	if (!nodeMeta) return undefined
+
+	if (_isFunction(nodeMeta.output)) {
+		return nodeMeta.output(node)
+	} else {
+		return nodeMeta.output
+	}
 }

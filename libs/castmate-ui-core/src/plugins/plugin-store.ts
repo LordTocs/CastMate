@@ -18,26 +18,31 @@ import {
 	updatePluginSettingEvent,
 	getSchemaMetaData,
 	initPluginDataEvent,
+	CastMateBuiltInPlugin,
+	PluginInitializationData,
+	getLoadedPluginsFunc,
 } from "castmate-schema"
 
 import { computed, ref, unref, type MaybeRefOrGetter, toValue, Component, markRaw, onMounted, onUnmounted } from "vue"
 
 import * as chromatism from "chromatism2"
 import { nanoid } from "nanoid/non-secure"
-import { handleEditorEvent, handleRawEditorEvent } from "../editor/editor-ui-util"
+import { handleRawEditorEvent, useRawEditorFunction } from "../editor/editor-ui-util"
+import { RendererExpressionNodeBase } from "../expressions/expression-ui-helpers"
 
 export interface SettingsChange {
 	pluginId: string
 	settingId: string
 	value: any
 }
-
+//TODO: Do we really need this interface or can we make SchemaType<SchemaObject<TSchemaProperties>> result in Record<string, any>
 interface RendererPluginBase {
 	spec: PluginBaseSpecification
 	settings: Record<string, any>
 	secrets: Record<string, any>
 	state: Record<string, any>
 	loaded: boolean
+	expressionNodes: Map<string, RendererExpressionNodeBase>
 }
 
 interface RendererPlugin<
@@ -56,76 +61,73 @@ export type SettingUpdateWatcher = (plugin: string, setting: string, value: any)
 export const usePluginStore = defineStore("plugins", () => {
 	const pluginMap = ref<Map<string, RendererPluginBase>>(new Map())
 
+	const getLoadedPlugins = useRawEditorFunction(getLoadedPluginsFunc)
+
 	const settingsUpdateWatchers = new Array<SettingUpdateWatcher>()
 
+	async function initializePlugin(pluginId: string, data: PluginInitializationData) {
+		const plugin = pluginMap.value.get(pluginId)
+
+		if (!plugin) return //TODO: Error?
+
+		for (const settingKey of Object.keys(plugin.spec.settings.properties)) {
+			const schema = getSchemaMetaData(plugin.spec.settings.properties[settingKey].type)
+			//DESERIALIZE
+			plugin.settings[settingKey] = data.settings[settingKey]
+		}
+
+		for (const stateKey of Object.keys(plugin.spec.state.properties)) {
+			const schema = getSchemaMetaData(plugin.spec.state.properties[stateKey].type)
+			//DESERIALIZE
+			plugin.state[stateKey] = data.state[stateKey]
+		}
+
+		plugin.loaded = true
+	}
+
 	async function initialize() {
-		// handleIpcMessage("plugins", "updateSettings", (event, id: string, settingId: string, value: any) => {
-		// 	const plugin = pluginMap.value.get(id)
-		// 	if (plugin) {
-		// 		const setting = plugin.settings[settingId]
-		// 		if (setting?.type == "value" || setting?.type == "secret") {
-		// 			setting.value = value
-		// 			for (const watcher of settingsUpdateWatchers) {
-		// 				watcher(id, settingId, value)
-		// 			}
-		// 		}
-		// 	}
-		// })
-		handleRawEditorEvent(initPluginDataEvent, async (pluginId, settings, secrets, state) => {
-			const plugin = pluginMap.value.get(pluginId)
-
-			if (!plugin) return
-
-			for (const settingKey of Object.keys(plugin.spec.settings.properties)) {
-				const settingType = getSchemaMetaData(plugin.spec.settings.properties[settingKey].type)
-				//DESERIALIZE
-				plugin.settings[settingKey] = settings[settingKey]
-			}
-
-			plugin.loaded = true
+		console.log("INITIALIZING PLUGIN STORE")
+		handleRawEditorEvent(initPluginDataEvent, async (pluginId, data) => {
+			await initializePlugin(pluginId, data)
 		})
 
 		handleRawEditorEvent(updatePluginStateEvent, async (pluginId, stateId, value) => {
 			const plugin = pluginMap.value.get(pluginId)
 			if (plugin) {
-				const state = plugin.state[stateId]
-				const stateType = getSchemaMetaData(plugin.spec.state.properties[stateId].type)
+				const schema = getSchemaMetaData(plugin.spec.state.properties[stateId].type)
+
+				if (!schema) {
+					return //TODO: Throw error
+				}
 
 				//TODO: Deserialize
 
-				if (state) {
-					state.value = value
-				}
+				plugin.state[stateId] = value
 			}
 		})
 
 		handleRawEditorEvent(updatePluginSettingEvent, async (pluginId, settingId, value) => {
 			const plugin = pluginMap.value.get(pluginId)
 			if (plugin) {
-				const state = plugin.settings[settingId]
-				if (state) {
-					state.value = value
+				const schema = getSchemaMetaData(plugin.spec.settings.properties[settingId].type)
+
+				if (!schema) {
+					return //TODO: Throw error
 				}
+
+				//TODO: Deserialize
+
+				plugin.settings[settingId] = value
 			}
 		})
 
-		// handleIpcMessage(
-		// 	"plugins",
-		// 	"setStateDef",
-		// 	(event, pluginId: string, stateId: string, stateDef: IPCStateDefinition) => {
-		// 		const plugin = pluginMap.value.get(pluginId)
-		// 		if (plugin) {
-		// 			plugin.state[stateId] = ipcParseStateDefinition(stateDef)
-		// 		}
-		// 	}
-		// )
+		registerPlugin(CastMateBuiltInPlugin)
 
-		// handleIpcMessage("plugins", "deleteStateDef", (event, pluginId: string, stateId: string) => {
-		// 	const plugin = pluginMap.value.get(pluginId)
-		// 	if (plugin) {
-		// 		delete plugin.state[stateId]
-		// 	}
-		// })
+		const loadedPlugins = await getLoadedPlugins()
+
+		for (const pluginId in Object.keys(loadedPlugins)) {
+			await initializePlugin(pluginId, loadedPlugins[pluginId])
+		}
 	}
 
 	function registerPlugin<
@@ -133,6 +135,14 @@ export const usePluginStore = defineStore("plugins", () => {
 		TSecrets extends TSchemaProperties,
 		TState extends TSchemaProperties
 	>(spec: PluginSpecification<TSettings, TSecrets, TState>) {
+		const expressionNodes = new Map<string, RendererExpressionNodeBase>()
+
+		for (const [nodeKey, node] of spec.expressionNodes.entries()) {
+			expressionNodes.set(nodeKey, {
+				spec: node,
+			})
+		}
+
 		const plugin: RendererPlugin<TSettings, TSecrets, TState> = {
 			spec,
 			//@ts-ignore - filled in by load
@@ -142,6 +152,7 @@ export const usePluginStore = defineStore("plugins", () => {
 			//@ts-ignore - filled in by load
 			state: {},
 			loaded: false,
+			expressionNodes,
 		}
 
 		pluginMap.value.set(spec.id, plugin)
@@ -302,17 +313,13 @@ export const usePluginStore = defineStore("plugins", () => {
 	return {
 		pluginMap: computed(() => pluginMap.value),
 		initialize,
-		// createAction,
-		// getAction,
-		// setActionComponent,
-		// setFlowActionComponent,
-		// setSettingComponent,
-		// setTriggerHeaderComponent,
-		// updateSettings,
+		registerPlugin,
+		getRendererPlugin,
 		registerSettingWatcher,
 		unregisterSettingWatcher,
 	}
 })
+export type PluginStore = ReturnType<typeof usePluginStore>
 
 export function usePlugin(id: MaybeRefOrGetter<string | undefined>) {
 	const pluginStore = usePluginStore()
@@ -500,10 +507,10 @@ export function useFullState() {
 		const fullState: Record<string, Record<string, any>> = {}
 
 		for (const plugin of pluginStore.pluginMap.values()) {
-			fullState[plugin.id] = {}
+			fullState[plugin.spec.id] = {}
 
 			for (const [key, state] of Object.entries(plugin.state)) {
-				fullState[plugin.id][key] = state.value
+				fullState[plugin.spec.id][key] = state.value
 			}
 		}
 

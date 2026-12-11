@@ -1,3 +1,6 @@
+import { SchemaRange } from "../../data/range"
+import { SchemaBoolean } from "../../schema/schema-boolean"
+import { SchemaNumber } from "../../schema/schema-number"
 import { ExpressionNode } from "../expression"
 
 export type InequalityOperator = "lessThan" | "lessThanEq" | "greaterThan" | "greaterThanEq"
@@ -8,26 +11,20 @@ export interface ComparisonExpression extends ExpressionNode {
 	plugin: "castmate"
 	type: "comparison"
 	operator: ComparisonOperator
-	lhs: ExpressionNode
-	rhs: ExpressionNode
 }
 
-export interface InRangeExpression extends ExpressionNode {
+export interface InRangeExpression extends ExpressionNode<[SchemaRange, SchemaNumber]> {
 	plugin: "castmate"
 	type: "inRange"
-	range: ExpressionNode
-	value: ExpressionNode
 }
 
-export interface BooleanGroupExpression extends ExpressionNode {
+export interface BooleanGroupExpression extends ExpressionNode<[SchemaBoolean, SchemaBoolean]> {
 	plugin: "castmate"
 	type: "booleanGroup"
 	operator: "and" | "or"
-	operands: ExpressionNode[]
 }
 
-export interface BooleanNotExpression extends ExpressionNode {
+export interface BooleanNotExpression extends ExpressionNode<[SchemaBoolean]> {
 	plugin: "castmate"
 	type: "booleanNot"
-	value: ExpressionNode
 }

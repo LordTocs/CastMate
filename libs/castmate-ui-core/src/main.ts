@@ -91,6 +91,8 @@ export { default as ViewerVariableSelector } from "./components/viewer-data/View
 
 export { default as SatelliteResourceSlotBindingEdit } from "./components/satellite/SatelliteResourceSlotBindingEdit.vue"
 
+export { default as ExpressionSlot } from "./components/expressions/ExpressionSlot.vue"
+
 export * from "./components/data/DataInputTypes"
 
 export * from "./util/docking"
@@ -104,6 +106,7 @@ export * from "./util/arrays"
 export * from "./util/generic-login"
 export * from "./util/init-store"
 export * from "./util/events"
+export * from "./util/content-editable.ts"
 
 export * from "./components/drag/OrderedTemplateRefs"
 

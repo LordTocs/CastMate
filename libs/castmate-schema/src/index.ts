@@ -47,3 +47,9 @@ export * from "./template/template-utils"
 // export * from "./template/remote-templates"
 
 export * from "./satellite/satellite-types"
+
+export * from "./expression/expression"
+export * from "./expression/nodes/comparison-expression"
+export * from "./expression/nodes/value-expression"
+//export * from "./expression/nodes/math-expression"
+export * from "./expression/nodes/type-expression"

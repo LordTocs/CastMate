@@ -1,5 +1,6 @@
 import { Color } from "../data/color"
 import { defineEditorEvent, defineRawEditorEvent, defineRawEditorFunction } from "../editor/editor"
+import { ExpressionNodeSpecification } from "../expression/expression"
 import { S } from "../schema/schema-index"
 import { SchemaObject, TSchemaProperties } from "../schema/schema-object"
 
@@ -10,6 +11,7 @@ export interface PluginBaseSpecification {
 	settings: SchemaObject<TSchemaProperties>
 	secrets: SchemaObject<TSchemaProperties>
 	state: SchemaObject<TSchemaProperties>
+	expressionNodes: Map<string, ExpressionNodeSpecification>
 }
 
 export interface PluginSpecification<
@@ -38,19 +40,32 @@ export interface PluginDesc<
 //TODO: Maybe make this versioned?
 export type PluginDependency = string
 
+const allPlugins = new Map<string, PluginBaseSpecification>()
+
 export function definePlugin<
 	TSettings extends TSchemaProperties,
 	TSecrets extends TSchemaProperties,
 	TState extends TSchemaProperties
 >(desc: PluginDesc<TSettings, TSecrets, TState>): PluginSpecification<TSettings, TSecrets, TState> {
-	return {
+	const result: PluginSpecification<TSettings, TSecrets, TState> = {
 		id: desc.id,
 		color: desc.color,
 		settings: S.Object(desc.settings),
 		secrets: S.Object(desc.secrets),
 		state: S.Object(desc.state),
 		dependencies: desc.dependencies ?? [],
+		expressionNodes: new Map(),
 	}
+
+	allPlugins.set(result.id, result)
+
+	return result
+}
+
+export interface PluginInitializationData {
+	settings: Record<string, any>
+	secrets: Record<string, any>
+	state: Record<string, any>
 }
 
 export const updatePluginStateEvent = defineRawEditorEvent<
@@ -61,19 +76,16 @@ export const updatePluginSettingEvent = defineRawEditorEvent<
 	(plugin: string, settingPath: string, settingValue: any) => void
 >("plugins", "updateSetting")
 
-export const initPluginDataEvent = defineRawEditorEvent<
-	(plugin: string, settings: Record<string, any>, secrets: Record<string, any>, state: Record<string, any>) => void
->("plugins", "init")
+export const initPluginDataEvent = defineRawEditorEvent<(pluginId: string, data: PluginInitializationData) => void>(
+	"plugins",
+	"init"
+)
 
-export interface LoadedPluginInfo {
-	[id: string]: {
-		settings: Record<string, any>
-		secrets: Record<string, any>
-		state: Record<string, any>
-	}
+export interface LoadedPluginsInfo {
+	[id: string]: PluginInitializationData
 }
 
-export const getLoadedPluginsFunc = defineRawEditorFunction<() => LoadedPluginInfo>("plugins", "getLoadedPlugins")
+export const getLoadedPluginsFunc = defineRawEditorFunction<() => LoadedPluginsInfo>("plugins", "getLoadedPlugins")
 
 export const testPlugin = definePlugin({
 	id: "test",
@@ -88,3 +100,11 @@ export const testPlugin = definePlugin({
 		c: S.Array(S.String()),
 	},
 })
+
+export function getPluginSpecification(pluginId: string) {
+	return allPlugins.get(pluginId)
+}
+
+export function getAllPluginSpecificatiosn() {
+	return [...allPlugins.values()]
+}
