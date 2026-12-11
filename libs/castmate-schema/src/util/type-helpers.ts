@@ -114,3 +114,5 @@ export type MapToUnion<T> = T[keyof T]
 export type Modify<T, R> = Omit<T, keyof R> & R
 
 export type Fallback<T, F> = [T] extends [never] ? F : T
+
+export function* emptyGenerator() {}
