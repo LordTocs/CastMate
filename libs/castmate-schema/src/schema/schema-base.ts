@@ -1,5 +1,5 @@
 import { InequalityOperator } from "../expression/nodes/comparison-expression"
-import { MaybePromise } from "../util/type-helpers"
+import { emptyGenerator, MaybePromise } from "../util/type-helpers"
 import { SchemaType, SchemaTypeByName, SchemaByName } from "./schema-typing"
 
 export interface Schema extends SchemaBaseOptions {
@@ -74,11 +74,30 @@ export namespace SchemaMeta {
 	}
 
 	export function isOptional<TSchema extends SchemaBase>(schema: TSchema) {
-		return schema.optional == true
+		return schema.optional === true
 	}
 
 	export function isRequired<TSchema extends SchemaBase>(schema: TSchema) {
 		return !schema.optional
+	}
+
+	export function isViewable(schema: Schema) {
+		return schema.view != false
+	}
+
+	//export function enumerateProperties<TSchema extends Schema>(schema: TSchema, value: SchemaType<TSchema>) : Generator<[string, Schema]>
+	export function enumerateProperties(schema: Schema): Generator<[string, Schema]> {
+		const metaData = getSchemaMetaData(schema.type)
+		if (metaData.enumerateProperties) {
+			return metaData.enumerateProperties(schema)
+		}
+		return emptyGenerator()
+	}
+
+	export function getSchemaProperty(schema: Schema, property: string): Schema | undefined {
+		const metaData = getSchemaMetaData(schema.type)
+		if (!metaData.getProperty) return undefined
+		return metaData.getProperty(schema, property)
 	}
 }
 
@@ -157,6 +176,8 @@ export interface SchemaTypeConfig<TSchema extends Schema = Schema> {
 	icon: string
 	traits: SchemaTypeTraits
 	constructDefault: <TTSchema extends TSchema>(schema: TTSchema) => Promise<SchemaType<TTSchema>>
+	enumerateProperties?: (schema: TSchema) => Generator<[string, Schema]>
+	getProperty?: (schema: TSchema, prop: string) => Schema | undefined
 }
 
 export interface SchemaTypeMetaData<TSchema extends Schema = Schema> extends SchemaTypeConfig<TSchema> {
