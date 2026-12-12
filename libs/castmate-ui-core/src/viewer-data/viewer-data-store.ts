@@ -93,6 +93,16 @@ export const useViewerDataStore = defineStore("viewer-data", () => {
 
 		handleIpcMessage(
 			"viewer-data",
+			"viewerAllDataChanged",
+			(event, provider: string, varName: string, value: any) => {
+				for (const o of observers) {
+					o.onViewerAllDataChanged(provider, varName, value)
+				}
+			}
+		)
+
+		handleIpcMessage(
+			"viewer-data",
 			"viewerDataAdded",
 			(event, provider: string, id: string, data: ViewerDataRow) => {
 				for (const o of observers) {
@@ -247,6 +257,12 @@ export function useLazyViewerQuery(
 			const existing = loadedViewers.value.get(`${provider}-${id}`)
 			if (existing) {
 				existing[varName] = value
+			}
+		},
+		onViewerAllDataChanged(provider, varName, value) {
+			console.log("All Changed", provider, varName, value)
+			for (const [id, viewer] of loadedViewers.value) {
+				viewer[varName] = value
 			}
 		},
 		onViewerDataRemoved(provider, id) {

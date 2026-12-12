@@ -18,6 +18,7 @@ export interface ViewerDataRow {
 export interface ViewerDataObserver {
 	onNewViewerData(provider: string, id: string, viewerData: ViewerDataRow): any
 	onViewerDataChanged(provider: string, id: string, varName: string, value: any): any
+	onViewerAllDataChanged(provider: string, varName: string, value: any): any
 	onViewerDataRemoved(provider: string, id: string): any
 	onNewViewerVariable(variable: ViewerVariable): any
 	onViewerVariableDeleted(variable: string): any

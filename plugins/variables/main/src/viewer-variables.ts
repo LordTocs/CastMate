@@ -119,4 +119,49 @@ export function setupViewerVariables() {
 			)
 		},
 	})
+
+	defineAction({
+		id: "setAllViewerVars",
+		name: "Set ALL Viewer Variable",
+		icon: "mdi mdi-account-alert",
+		config: {
+			type: Object,
+			properties: {
+				variable: {
+					type: String,
+					name: "Variable",
+					required: true,
+					async enum() {
+						return ViewerData.getInstance().variables.map((d) => d.name)
+					},
+				},
+				value: {
+					type: DynamicType,
+					template: true,
+					async dynamicType(context: { variable: string }) {
+						const variable = ViewerData.getInstance().getVariable(context.variable)
+
+						if (!variable) {
+							return {
+								type: String,
+								name: "Value",
+								required: true,
+							}
+						}
+
+						return {
+							...variable.schema,
+							name: "Value",
+							template: true,
+						}
+					},
+				},
+			},
+		},
+		async invoke(config, contextData, abortSignal) {
+			logger.log("Set ALL viewer vars", config.variable, config.value)
+
+			await ViewerData.getInstance().setAllViewerValues("twitch", config.variable, config.value)
+		},
+	})
 }

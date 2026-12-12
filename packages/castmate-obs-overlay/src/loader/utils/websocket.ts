@@ -98,6 +98,12 @@ export const useWebsocketBridge = defineStore("websocket-bridge", () => {
 		}
 	})
 
+	rpcs.handle("overlays_onViewerAllDataChanged", (provider: string, varName: string, value: any) => {
+		for (const observer of viewerDataObservers.values()) {
+			observer.onViewerAllDataChanged(provider, varName, value)
+		}
+	})
+
 	rpcs.handle("overlays_onViewerDataRemoved", (provider: string, id: string) => {
 		for (const observer of viewerDataObservers.values()) {
 			observer.onViewerDataRemoved(provider, id)

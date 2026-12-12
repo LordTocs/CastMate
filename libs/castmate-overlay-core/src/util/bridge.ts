@@ -181,6 +181,7 @@ export function useViewerVariableSchemas(variables: MaybeRefOrGetter<string[]>) 
 		observer = bridge.observeViewerData({
 			onNewViewerData(provider, id, viewerData) {},
 			onViewerDataChanged(provider, id, varName, value) {},
+			onViewerAllDataChanged(provider, varName, value) {},
 
 			onViewerDataRemoved(provider, id) {},
 			onNewViewerVariable(variable) {
@@ -241,6 +242,10 @@ export function useViewerDataTable(
 						await loadTable()
 					},
 					async onViewerDataChanged(provider, id, varName, value) {
+						//TODO: Do Better
+						await loadTable()
+					},
+					async onViewerAllDataChanged(provider, varname, value) {
 						//TODO: Do Better
 						await loadTable()
 					},

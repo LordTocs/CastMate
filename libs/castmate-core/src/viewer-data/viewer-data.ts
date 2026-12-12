@@ -55,6 +55,7 @@ function sqlize(value: any) {
 export interface ViewerProvider {
 	readonly id: string
 	onDataChanged(id: string, column: string, value: any): any
+	onAllDataChanged(column: string, value: any): any
 	onColumnAdded(column: string, defaultValue: any): any
 	onColumnRemoved(column: string): any
 }
@@ -113,6 +114,17 @@ function createUpdateColumnValue(db: sqlite.Database) {
 	}
 }
 type UpdateColumnValue = ReturnType<typeof createUpdateColumnValue>
+
+function createUpdateEntireColumnValue(db: sqlite.Database) {
+	return function (args: { provider: string; columnName: string; columnValue: any }) {
+		const query = `UPDATE ViewerData SET ${args.columnName}=${args.columnValue}`
+
+		logger.log("Updating Column w/", query)
+
+		db.exec(query)
+	}
+}
+type UpdateEntireColumnValue = ReturnType<typeof createUpdateEntireColumnValue>
 
 function createOffsetColumnValue(db: sqlite.Database) {
 	return function (args: { provider: string; id: string; columnName: string; columnOffset: number }) {
@@ -190,6 +202,11 @@ const rendererViewerDataChanged = defineCallableIPC<
 	(provider: string, id: string, varName: string, value: any) => void
 >("viewer-data", "viewerDataChanged")
 
+const rendererViewerAllDataChanged = defineCallableIPC<(provider: string, varName: string, value: any) => void>(
+	"viewer-data",
+	"viewerAllDataChanged"
+)
+
 const rendererViewerDataAdded = defineCallableIPC<(provider: string, id: string, data: any) => void>(
 	"viewer-data",
 	"viewerDataAdded"
@@ -212,6 +229,7 @@ export const ViewerData = Service(
 
 		private getValue: GetColumnValueStatement
 		private updateValue: UpdateColumnValue
+		private updateAllValues: UpdateEntireColumnValue
 		private offsetValue: OffsetColumnValue
 		private insertValue: InsertColumnValue
 
@@ -333,6 +351,7 @@ export const ViewerData = Service(
 			this.getValue = createGetColumnValueStatement(this.db)
 			this.insertValue = createInsertWithColumnValue(this.db)
 			this.updateValue = createUpdateColumnValue(this.db)
+			this.updateAllValues = createUpdateEntireColumnValue(this.db)
 			this.offsetValue = createOffsetColumnValue(this.db)
 
 			await this.loadVariables()
@@ -468,6 +487,35 @@ export const ViewerData = Service(
 			}
 		}
 
+		private async updateAllViewerValue(provider: string, varname: string, value: any) {
+			const vari = this.getVariable(varname)
+			if (!vari) return
+
+			const serialized = await serializeSchema(vari.schema, value)
+			const sqlized = sqlize(serialized)
+
+			try {
+				this.updateAllValues({
+					provider,
+					columnName: varname,
+					columnValue: sqlized,
+				})
+
+				try {
+					await this.providers.get(provider)?.onAllDataChanged(varname, value)
+				} catch (err) {
+					logger.error("Error Updating All Provider Data", varname, value, err)
+				}
+
+				rendererViewerAllDataChanged(provider, varname, value)
+				for (const o of this.observers) {
+					o.onViewerAllDataChanged(provider, varname, value)
+				}
+			} catch (err) {
+				logger.error("Error Updating All Viewer Data", varname, value, err)
+			}
+		}
+
 		async setViewerValue(provider: string, id: string, displayName: string, varname: string, value: any) {
 			const vari = this.getVariable(varname)
 			if (!vari) return
@@ -501,6 +549,10 @@ export const ViewerData = Service(
 			} catch (err) {
 				this.updateViewerValue(provider, id, varname, value, sqlized)
 			}
+		}
+
+		async setAllViewerValues(provider: string, varname: string, value: any) {
+			return await this.updateAllViewerValue(provider, varname, value)
 		}
 
 		async offsetViewerValue(provider: string, id: string, displayName: string, varname: string, offset: number) {
@@ -690,6 +742,10 @@ export const ViewerData = Service(
 
 		observeViewerData(observer: ViewerDataObserver) {
 			this.observers.push(observer)
+
+			if (!observer.onViewerAllDataChanged) {
+				throw new Error("LOOK HERE!")
+			}
 
 			return observer
 		}

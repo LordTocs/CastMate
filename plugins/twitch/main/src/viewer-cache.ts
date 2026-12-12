@@ -204,6 +204,11 @@ export const ViewerCache = Service(
 						const cached = this.getOrCreate(id)
 						cached[column] = value
 					},
+					onAllDataChanged: (column: string, value: any) => {
+						for (const [id, viewer] of this.viewerLookup) {
+							viewer.value[column] = value
+						}
+					},
 					onColumnAdded: async (column, defaultValue) => {
 						for (const cached of this.viewerLookup.values()) {
 							cached.value[column] = defaultValue

@@ -168,6 +168,9 @@ export const OverlayWebsocketService = Service(
 					//TODO: Serialize
 					await socket.call("overlays_onViewerDataChanged", provider, id, varName, value)
 				},
+				async onViewerAllDataChanged(provider, varName, value) {
+					await socket.call("overlays_onViewerAllDataChanged", provider, varName, value)
+				},
 				async onViewerDataRemoved(provider, id) {
 					await socket.call("overlays_onViewerDataRemoved", provider, id)
 				},
