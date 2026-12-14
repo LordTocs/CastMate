@@ -91,7 +91,7 @@ defineOptions({
 					type: Number,
 					required: true,
 					default: 10,
-					max: 250,
+					max: 2000,
 					min: 1,
 				},
 				variables: {
