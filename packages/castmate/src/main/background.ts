@@ -4,9 +4,17 @@ import installExtension, { VUEJS_DEVTOOLS } from "electron-devtools-installer"
 //import electronUpdater from "electron-updater"
 import { app, BrowserWindow, ipcMain, contentTracing } from "electron"
 import { createWindow } from "./electron/electron-helpers"
-import { initializeCastMate, finializeCastMateSetup, loadAutomations, setupCastMateDirectories } from "castmate-core"
+import {
+	initializeCastMate,
+	finializeCastMateSetup,
+	loadAutomations,
+	setupCastMateDirectories,
+	EditorService,
+	createIpcEditorProvider,
+} from "castmate-core"
 import { finishInitDashboards } from "castmate-plugin-dashboards-main"
 import { loadPlugins } from "./plugins"
+import { getService } from "castmate-core/src/util/service"
 // import { checkMigration, finishMigration, migrateAllOldAutomations } from "./migration/old-migration"
 
 const isDevelopment = false //!app.isPackaged // true //TODO: import.meta.env.DEV
@@ -67,6 +75,8 @@ app.whenReady().then(async () => {
 		}
 	}
 
+	getService(EditorService).registerEditorProvider(createIpcEditorProvider())
+
 	//Create the window
 	await createMainWindow()
 
@@ -77,6 +87,7 @@ app.whenReady().then(async () => {
 	// await checkMigration()
 
 	//Load plugins (migrating settings as we go)
+	console.log("LOAD THE GOD DAMN PLUGINS")
 	await loadPlugins()
 
 	// await migrateAllOldAutomations()

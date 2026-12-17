@@ -82,6 +82,7 @@ import { sendDashboardsToMain, sendOverlaysToMain } from "./util/overlay-util"
 import { setupProxyDialogService } from "../../../../libs/castmate-ui-core/src/util/dialog-helper"
 import { definePreset } from "@primevue/themes"
 import KeyFilter from "primevue/keyfilter"
+import { initializeBuiltIn } from "./util/builtin-plugin-ui.ts"
 /*
 const router = createRouter({
 	history: createWebHistory(),
@@ -174,6 +175,9 @@ async function init() {
 	//Now init all the stores
 	await initData()
 	await pluginStore.initialize()
+
+	await initializeBuiltIn()
+
 	await resourceStore.initialize()
 	// await projecStore.initialize()
 

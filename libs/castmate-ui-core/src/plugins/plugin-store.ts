@@ -121,13 +121,14 @@ export const usePluginStore = defineStore("plugins", () => {
 			}
 		})
 
-		registerPlugin(CastMateBuiltInPlugin)
-
 		const loadedPlugins = await getLoadedPlugins()
+		console.log("loaded plugins!", loadedPlugins)
 
-		for (const pluginId in Object.keys(loadedPlugins)) {
+		for (const pluginId of Object.keys(loadedPlugins)) {
 			await initializePlugin(pluginId, loadedPlugins[pluginId])
 		}
+
+		registerPlugin(CastMateBuiltInPlugin)
 	}
 
 	function registerPlugin<

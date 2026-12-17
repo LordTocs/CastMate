@@ -3,7 +3,10 @@ import { SchemaData } from "castmate-schema/src/schema/schema-data"
 import { timeout } from "../util/abort-utils"
 import {
 	initPluginDataEvent,
+	mapKeys,
+	mapRecord,
 	PluginBaseSpecification,
+	PluginInitializationData,
 	PluginSpecification,
 	Profile,
 	SchemaObject,
@@ -747,9 +750,9 @@ export interface PluginEventHandlers {
 }
 
 export interface PluginImplementation<
-	TSettings extends TSchemaProperties,
-	TSecrets extends TSchemaProperties,
-	TState extends TSchemaProperties
+	TSettings extends TSchemaProperties = TSchemaProperties,
+	TSecrets extends TSchemaProperties = TSchemaProperties,
+	TState extends TSchemaProperties = TSchemaProperties
 > extends Plugin {
 	spec: PluginSpecification<TSettings, TSecrets, TState>
 	settings: SchemaType<SchemaObject<TSettings>>
@@ -776,6 +779,14 @@ const updatePluginState = useEditorRawEvent(updatePluginStateEvent)
 const updatePluginSetting = useEditorRawEvent(updatePluginSettingEvent)
 const initPluginData = useEditorRawEvent(initPluginDataEvent)
 
+export function getPluginInitializationData(plugin: PluginImplementation): PluginInitializationData {
+	return {
+		settings: mapKeys(plugin.settings, (key, value) => value),
+		secrets: mapKeys(plugin.secrets, (key, value) => value),
+		state: mapKeys(plugin.state, (key, value) => value),
+	}
+}
+
 export function implementPlugin<
 	TSettings extends TSchemaProperties,
 	TSecrets extends TSchemaProperties,
@@ -797,10 +808,14 @@ export function implementPlugin<
 		async load() {
 			if (this.initialized) return
 
+			logger.log("Loading Plugin", plugin.id)
+
 			//TODO: Dep check here!
 			await loadPluginSettings()
 
 			await initPlugin()
+
+			initPluginData(this.spec.id, getPluginInitializationData(this))
 		},
 	}
 

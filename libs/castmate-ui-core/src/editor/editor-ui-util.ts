@@ -95,12 +95,12 @@ export function handleRawEditorEvent<TFunc extends (...args: any[]) => void>(
 }
 
 export function useEditorFunction<TFunc extends EditorFunctionSpec>(spec: TFunc) {
-	const slug = `${spec.plugin}_${spec.id}`
+	//const slug = `${spec.plugin}_${spec.id}`
 
 	const invoker = async (...args: SchemaArgTypes<TFunc["schema"]["args"]>) => {
 		//TODO serialize args
 
-		const result = await ipcRenderer.invoke(slug, ...args)
+		const result = await ipcRenderer.invoke("editorFunc", spec.plugin, spec.id, ...args.map(toRaw))
 
 		//TODO deserialize result
 
@@ -114,8 +114,9 @@ export function useRawEditorFunction<TFunc extends (...args: any[]) => any>(spec
 	const slug = `${spec.plugin}_${spec.id}`
 
 	const invoker = async (...args: Parameters<TFunc>) => {
+		console.log("CALLING", slug, ...args.map(toRaw))
 		//Use toRaw to unwrap any reactive proxies as ipc doesn't like them
-		const result = await ipcRenderer.invoke(slug, ...args.map(toRaw))
+		const result = await ipcRenderer.invoke("editorFuncRaw", spec.plugin, spec.id, ...args.map(toRaw))
 
 		return result as ReturnType<TFunc>
 	}

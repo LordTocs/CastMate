@@ -83,7 +83,7 @@ type ServiceConstructor<TService = any> =
 	| InitializableServiceConstructor<TService>
 
 export function getService<TService extends ServiceConstructor<any>>(serviceConstructor: TService) {
-	return ServiceProvider.getService(serviceConstructor)
+	return ServiceProvider.getService(serviceConstructor) as InstanceType<TService>
 }
 
 class TestService {

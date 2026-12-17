@@ -1,9 +1,14 @@
+import { getLoadedPluginsFunc, LoadedPluginsInfo } from "castmate-schema"
+import { implementRawEditorFunc } from "../editor/editor-util"
+import { usePluginLogger } from "../logging/logging"
 import { timeout } from "../util/abort-utils"
 import { EventList } from "../util/events"
 import { DefaultService, Service } from "../util/service"
-import { Plugin, PluginEventHandlers } from "./plugin"
+import { getPluginInitializationData, Plugin, PluginEventHandlers, PluginImplementation } from "./plugin"
 
 import assert from "node:assert"
+
+const logger = usePluginLogger("plugins")
 
 // const rendererRegisterPlugin = defineCallableIPC<(plugin: IPCPluginDefinition) => void>("plugins", "registerPlugin")
 // const rendererUnregisterPlugin = defineCallableIPC<(id: string) => void>("plugins", "unregisterPlugin")
@@ -48,12 +53,21 @@ interface PluginLoader {
 }
 
 export class PluginManager {
-	private plugins: Map<string, Plugin> = new Map()
+	private plugins: Map<string, PluginImplementation> = new Map()
 	private pluginEvents: Map<string, PluginEventHandlers> = new Map()
 	private uiLoaded: boolean = false
 
 	constructor() {
 		// this.pluginState = reactify({})
+		implementRawEditorFunc(getLoadedPluginsFunc, () => {
+			const result: LoadedPluginsInfo = {}
+
+			for (const [pluginId, plugin] of this.plugins.entries()) {
+				result[pluginId] = getPluginInitializationData(plugin)
+			}
+
+			return result
+		})
 	}
 
 	get pluginIds() {
@@ -67,6 +81,7 @@ export class PluginManager {
 	}
 
 	async registerPlugin(plugin: Plugin) {
+		logger.log("Registering", plugin.spec.id)
 		this.plugins.set(plugin.spec.id, plugin)
 		// const logger = usePluginLogger(plugin.id)
 		// logger.log("Loading Plugin", plugin.id)

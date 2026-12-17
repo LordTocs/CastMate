@@ -26,6 +26,7 @@ import { ViewerData } from "./viewer-data/viewer-data"
 // import { SatelliteMedia } from "./satellite/satellite-media"
 import { setAppMode } from "./util/init-mode"
 import { EditorService } from "./editor/editor-util"
+import { ServiceProvider } from "./util/service"
 
 /*
 //This shit is dynamic and vite hates it.
@@ -82,7 +83,6 @@ const notifyRendererInitialSetupFinished = defineCallableIPC<() => void>("castma
 export async function initializeCastMate() {
 	setAppMode("castmate")
 	globalLogger.log("Initing Castmate")
-	EditorService.initialize()
 	AnalyticsService.initialize()
 	await AnalyticsService.getInstance().initialize()
 	await ensureDirectory(resolveProjectPath("settings"))
