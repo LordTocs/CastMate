@@ -92,6 +92,8 @@ export { default as ViewerVariableSelector } from "./components/viewer-data/View
 export { default as SatelliteResourceSlotBindingEdit } from "./components/satellite/SatelliteResourceSlotBindingEdit.vue"
 
 export { default as ExpressionSlot } from "./components/expressions/ExpressionSlot.vue"
+export { default as BaseExpressionNode } from "./components/expressions/NodeRendering/BaseExpressionNode.vue"
+export { default as PostfixExpressionNode } from "./components/expressions/NodeRendering/PostfixExpressionNode.vue"
 
 export * from "./components/data/DataInputTypes"
 
@@ -120,6 +122,7 @@ export * from "./docking/docking-store"
 export * from "./queue-system/action-queue-store"
 
 export * from "./components/stream-plan/stream-plan-types"
+export * from "./expressions/expression-ui-helpers.ts"
 
 export * from "./viewer-data/viewer-data-store"
 

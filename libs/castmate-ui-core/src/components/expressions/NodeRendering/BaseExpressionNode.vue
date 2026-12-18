@@ -1,5 +1,5 @@
 <template>
-	<div class="expression-node-outer">
+	<div class="expression-node-outer" :contenteditable="false">
 		<slot></slot>
 	</div>
 </template>
@@ -18,5 +18,8 @@ const props = defineProps<{
 
 	border: solid 1px white;
 	background-color: v-bind("color");
+	display: inline-block;
+	overflow: hidden;
+	margin: 0 0.5rem;
 }
 </style>

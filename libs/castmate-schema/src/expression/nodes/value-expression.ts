@@ -2,7 +2,13 @@ import { CastMateBuiltInPlugin } from "../../plugins/builtin-plugin"
 import { getPluginSpecification } from "../../plugins/plugins"
 import { SchemaTypeMap, S } from "../../schema/schema-base"
 import { ExpressedSchemaType, SchemaMeta, SchemaNumber } from "../../schema/schema-index"
-import { defineExpressionNode, ExpressionNode, getExpressionNodeOutputSchema, isExpressionNode } from "../expression"
+import {
+	defineExpressionNode,
+	ExpressionNode,
+	ExpressionNodeType,
+	getExpressionNodeOutputSchema,
+	isExpressionNode,
+} from "../expression"
 
 export const StateExpressionNode = defineExpressionNode(CastMateBuiltInPlugin, {
 	type: "state",
@@ -20,6 +26,7 @@ export const StateExpressionNode = defineExpressionNode(CastMateBuiltInPlugin, {
 		return state
 	},
 })
+export type StateExpressionNode = ExpressionNodeType<typeof StateExpressionNode>
 
 export const PropertyExpressionNode = defineExpressionNode(CastMateBuiltInPlugin, {
 	type: "property",
@@ -39,6 +46,7 @@ export const PropertyExpressionNode = defineExpressionNode(CastMateBuiltInPlugin
 		return SchemaMeta.getSchemaProperty(objSchema, node.config.property) ?? S.Any()
 	},
 })
+export type PropertyExpressionNode = ExpressionNodeType<typeof PropertyExpressionNode>
 
 // export interface ResourceStateExpression extends ExpressionNode {
 // 	plugin: "castmate"

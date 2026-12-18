@@ -33,7 +33,7 @@ declare module "../schema/schema-base" {
 defineSchemaType<SchemaDuration>({
 	type: "Duration",
 	name: "Duration",
-	color: "#000000",
+	color: "#7691ff",
 	icon: "mdi mdi-timer",
 	traits: {
 		canBeVariable: true,

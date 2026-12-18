@@ -47,7 +47,7 @@ S.String = (options) => {
 defineSchemaType<SchemaString>({
 	type: "String",
 	name: "String",
-	color: "#000000",
+	color: "#a9dc98",
 	icon: "mdi mdi-text",
 	traits: {
 		canBeVariable: true,

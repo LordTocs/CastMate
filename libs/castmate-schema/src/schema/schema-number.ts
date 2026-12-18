@@ -50,7 +50,7 @@ S.Number = (options) => {
 defineSchemaType<SchemaNumber>({
 	type: "Number",
 	name: "Number",
-	color: "#000000",
+	color: "#fb6060",
 	icon: "mdi mdi-number",
 	traits: {
 		canBeVariable: true,

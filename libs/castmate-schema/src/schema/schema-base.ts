@@ -1,3 +1,4 @@
+import { Color } from "../data/color"
 import { InequalityOperator } from "../expression/nodes/comparison-expression"
 import { emptyGenerator, MaybePromise } from "../util/type-helpers"
 import { SchemaType, SchemaTypeByName, SchemaByName } from "./schema-typing"
@@ -172,7 +173,7 @@ export function getJSCompare() {
 export interface SchemaTypeConfig<TSchema extends Schema = Schema> {
 	type: TSchema["type"]
 	name: string | ((schema: TSchema) => string)
-	color: string
+	color: Color
 	icon: string
 	traits: SchemaTypeTraits
 	constructDefault: <TTSchema extends TSchema>(schema: TTSchema) => Promise<SchemaType<TTSchema>>

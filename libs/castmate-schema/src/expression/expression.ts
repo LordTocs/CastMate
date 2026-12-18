@@ -71,6 +71,10 @@ export interface ExpressionNode<TConfig extends TSchemaProperties = {}> {
 	operands: ExpressionNode[]
 }
 
+export type ExpressionNodeType<TSpec extends ExpressionNodeSpecification> = ExpressionNode<
+	TSpec["config"]["properties"]
+>
+
 export function isExpressionNode(value: unknown): value is ExpressionNode {
 	if (!value) return false
 	if (typeof value != "object") return false

@@ -1,18 +1,25 @@
 <template>
 	<div class="expression-slot-outer">
-		<div class="expression-slot-edit" :contenteditable="true" ref="expressionSlotEdit">{{ model }}</div>
-		<expression-autocomplete-drop-down
-			:container="expressionSlotEdit"
-			v-model:open="focused"
-			:suggestion-text="model"
-		/>
+		<div class="expression-slot-edit" :contenteditable="true" ref="expressionSlotEdit">
+			<component v-if="nodeComponent" :is="nodeComponent" :node="model" />
+			<template v-else>
+				{{ model }}
+			</template>
+		</div>
+		<expression-autocomplete-drop-down :container="expressionSlotEdit" v-model:open="focused" />
 	</div>
 </template>
 
 <script setup lang="ts">
-import { S, Schema } from "castmate-schema"
-import { ref, useTemplateRef } from "vue"
-import { EditorSelectionRange, useContentEditable } from "../../main"
+import { isExpressionNode, S, Schema } from "castmate-schema"
+import { computed, ref, useTemplateRef } from "vue"
+import {
+	EditorSelectionRange,
+	getExpressionNodeMetaData,
+	useContentEditable,
+	useExpressionNodeMetaData,
+	usePluginStore,
+} from "../../main"
 import ExpressionAutocompleteDropDown from "./ExpressionAutocompleteDropDown.vue"
 
 const props = withDefaults(
@@ -24,13 +31,33 @@ const props = withDefaults(
 	}
 )
 
-const model = defineModel<string>({ default: "" })
+const model = defineModel<any>()
 
 const expressionSlotEdit = useTemplateRef("expressionSlotEdit")
 
 const selection = ref<EditorSelectionRange[]>([])
 
-const { focused } = useContentEditable(model, expressionSlotEdit, selection, (newModel, changes) => {})
+const pluginStore = usePluginStore()
+
+const nodeComponent = computed(() => {
+	if (!isExpressionNode(model.value)) {
+		console.log(model.value, "is not a node")
+		return undefined
+	}
+	const meta = getExpressionNodeMetaData(model.value, pluginStore)
+	if (!meta) {
+		console.log("MetaData is missing for", model.value)
+	}
+
+	if (!meta?.component) {
+		console.log("MetaData missing component!", meta)
+	}
+	return meta?.component
+})
+
+const focused = ref(false)
+
+//const { focused } = useContentEditable(model, expressionSlotEdit, selection, (newModel, changes) => {})
 </script>
 
 <style scoped>

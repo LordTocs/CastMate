@@ -4,12 +4,11 @@
 		<toast position="bottom-left" style="width: 17rem" />
 		<!--We need p-input-text to be mounted to get their styles loaded-->
 		<p-input-text v-show="false" />
-		<main-app />
-		<!-- <div class="load-row" v-else>
-		
+		<main-app v-if="ready" />
+		<div class="load-row" v-else>
 			<h3>Loading CastMate</h3>
-			<p-progress-spinner />
-		</div> -->
+			<!-- <p-progress-spinner /> -->
+		</div>
 		<!-- <p-dynamic-dialog /> -->
 		<cancellable-dynamic-dialog />
 		<p-confirm-dialog />
@@ -33,7 +32,7 @@ import PConfirmDialog from "primevue/confirmdialog"
 
 import MainApp from "./components/scaffold/MainApp.vue"
 import { setupGenericLoginService, useInitStore } from "castmate-ui-core"
-import { onMounted } from "vue"
+import { onMounted, ref } from "vue"
 import { useDialog } from "primevue/usedialog"
 // import MigrationDialog from "./components/migration/MigrationDialog.vue"
 // import FirstTimeSetupDialog from "./components/setup/FirstTimeSetupDialog.vue"
@@ -108,6 +107,8 @@ const dialog = useDialog()
 // const isFirstTimeStartup = useIpcCaller<() => boolean>("info", "isFirstTimeStartup")
 // const hasUpdate = useIpcCaller<() => boolean>("info", "hasUpdate")
 
+const ready = ref(false)
+
 onMounted(async () => {
 	const queryString = window.location.search
 	const urlParams = new URLSearchParams(queryString)
@@ -128,6 +129,8 @@ onMounted(async () => {
 	// }
 
 	await initStore.waitForInit()
+
+	ready.value = true
 	// if (!migrated) {
 	// 	if (await isFirstTimeStartup()) {
 	// 		startFirstTimeSetup()

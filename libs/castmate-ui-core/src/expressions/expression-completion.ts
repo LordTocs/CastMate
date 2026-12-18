@@ -64,7 +64,7 @@ function expandPropertySuggestion(suggestion: ExpressionNodeSuggestion) {
 
 		const suggestedNode: ExpressionNodeSuggestion = {
 			node,
-			searchText: `${suggestion.searchText[0]}.${key}`, //TODO: Use translated name and description
+			searchText: `${suggestion.searchText}.${key}`, //TODO: Use translated name and description
 		}
 
 		result.push(...expandPropertySuggestion(suggestedNode))
