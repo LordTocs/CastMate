@@ -47,9 +47,13 @@ type SchemaPropertiesModified<Properties extends TSchemaProperties> = {
 	[Property in SchemaOptionalKeys<Properties>]?: SchemaType<Properties[Property]>
 }
 
+type IsGenericProperties<Properties extends TSchemaProperties> = string extends keyof Properties ? true : false
+
 type SchemaPropertiesObject<
 	Properties extends TSchemaProperties,
-	PropsModified extends Record<string, unknown> = SchemaPropertiesModified<Properties>,
+	PropsModified extends Record<string, unknown> = IsGenericProperties<Properties> extends true
+		? Record<string, any>
+		: SchemaPropertiesModified<Properties>,
 	Result extends Record<string, unknown> = { [Key in keyof PropsModified]: PropsModified[Key] }
 > = Result
 
@@ -76,7 +80,7 @@ defineSchemaType<SchemaObject>({
 	type: "Object",
 	name: "Object",
 	traits: {},
-	color: "#000000",
+	color: "#64ffea",
 	icon: "mdi mdi-code",
 	async constructDefault(schema) {
 		const result: Record<string, any> = {}
@@ -108,7 +112,7 @@ defineSchemaType<SchemaObject>({
 	},
 })
 
-S.Object = <Properties extends TSchemaProperties>(
+S.Object = <Properties extends TSchemaProperties = TSchemaProperties>(
 	properties?: Properties,
 	options?: SchemaObjectOptions<Properties>
 ) => {
