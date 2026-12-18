@@ -111,7 +111,7 @@ export const useResourceStore = defineStore("resources", () => {
 		})
 
 		try {
-			const typeNames = await getResourceTypeNames()
+			const typeNames = new Array<string>() //await getResourceTypeNames()
 			const resourceArrays = await Promise.all(typeNames.map((tn) => getResources(tn)))
 
 			for (let i = 0; i < typeNames.length; ++i) {
